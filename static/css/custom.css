@@ -1122,3 +1122,8 @@ body.is-playing .np-scope .wave-b { animation: scopeB 2.7s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Mode « Radio années 40 » : voyant du poste, allumé quand l'effet est actif. */
+.radio40-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; margin-top: 12px; }
+.radio40-lamp { width: 10px; height: 10px; border-radius: 50%; border: 1px solid currentColor; }
+.radio40-btn[aria-pressed="true"] .radio40-lamp { background: #ffb347; border-color: #ffb347; box-shadow: 0 0 10px 2px #ff9a1f; }

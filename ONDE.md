@@ -61,7 +61,7 @@ client appelle pour reconnaître une enceinte Onde.
   "model": "Raspberry Pi · HiFiBerry DAC+",
   "software": "dashboard-enceinte",
   "auth": "none",
-  "features": ["volume", "mute", "transport", "source", "metadata", "cover", "events"]
+  "features": ["volume", "mute", "transport", "source", "metadata", "cover", "events", "effects"]
 }
 ```
 
@@ -87,6 +87,7 @@ Fonctions connues :
 | `metadata`  | titre, artiste, album                                             |
 | `cover`     | pochette                                                          |
 | `events`    | flux temps réel `GET /events`                                     |
+| `effects`   | effets sonores activables (ex. « Radio années 40 »)               |
 
 Un client ignore les fonctions qu'il ne connaît pas.
 
@@ -104,6 +105,9 @@ Un client ignore les fonctions qu'il ne connaît pas.
   "sources": [
     { "id": "spotify", "name": "Spotify", "active": false },
     { "id": "airplay", "name": "AirPlay", "active": true }
+  ],
+  "effects": [
+    { "id": "radio40", "name": "Radio années 40", "active": false }
   ],
   "controls": { "play": true, "pause": true, "next": true, "previous": true },
   "track": {
@@ -126,6 +130,7 @@ Un client ignore les fonctions qu'il ne connaît pas.
 | `muted`    | booléen                  | sourdine |
 | `source`   | chaîne ou `null`         | identifiant de la source active |
 | `sources`  | liste                    | sources que l'enceinte sait activer |
+| `effects`  | liste                    | effets sonores proposés, appliqués à toutes les sources ; absent si l'enceinte n'en a pas. Un seul actif à la fois |
 | `controls` | objet de booléens        | commandes de lecture **possibles maintenant**. Un client grise celles qui sont à `false` |
 | `track`    | objet ou `null`          | ce qui joue ; chaque champ peut être `null` |
 | `track.cover` | URL ou `null`         | pochette : relative à l'URL de base, ou absolue (`https://…`). Elle **change quand l'image change**, le client peut donc la mettre en cache sous cette URL |
@@ -153,6 +158,7 @@ Une commande par requête, en JSON :
 | `volume_step` | entier −100 à 100        | monte ou baisse le volume d'autant |
 | `mute`        | booléen                  | sourdine ou non |
 | `source`      | identifiant ou `null`    | active une source (et arrête les autres) ; `null` arrête tout |
+| `effect`      | identifiant ou `null`    | active un effet sonore ; `null` revient au son normal |
 
 Réponse en cas de succès, **200** avec le nouvel état :
 
@@ -256,6 +262,7 @@ avahi-browse -rt _onde._tcp
 | Routes `/onde/v1/*`, veilleur d'état, clé | `app/onde.py` (enregistré dans `app/__init__.py`) |
 | Identifiant stable | `/etc/camilladsp/onde.json` (`ONDE_ID_FILE`), dérivé de `/etc/machine-id` |
 | Clé facultative | `ONDE_KEY` dans `/etc/default/enceinte` |
+| Effet « Radio années 40 » | `app/radio40.py` (chaîne CamillaDSP + ambiance jouée par `aplay`) |
 | Annonce mDNS | `deploy/onde.service` → `/etc/avahi/services/onde.service` (`install.sh`, ou `docker/entrypoint.sh`) |
 | Lecture / pause et pochette Spotify | `deploy/librespot-event.sh` (événements `playing` / `paused`, variable `COVERS`) |
 

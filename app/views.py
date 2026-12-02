@@ -22,7 +22,7 @@ try:
 except Exception:  # pragma: no cover
     sd = None
 
-from app import app, airplay, eq, golibrespot, netctl, outputs
+from app import app, airplay, eq, golibrespot, netctl, outputs, radio40
 from app.config import (
     ALSA_MIXER_CARD,
     VOLUME_MAX_PERCENT,
@@ -1393,6 +1393,7 @@ def _public_state():
         "audio_output": (outputs.active_output() or {}).get("label") or _get_dac_name(),
         "audio_stream": audio_stream,
         "system": _get_system_health(),
+        "radio40": radio40.enabled(),
         "active_service_name": active_service["name"] if active_service else "Aucune",
         "updated_since": _updated_since(SPEAKER_STATE["updated_at"]),
     }
@@ -1420,6 +1421,7 @@ def _shell_state():
         "audio_output": "—",
         "audio_stream": {"playing": False, "rate": 0, "bits": 0, "channels": 0},
         "system": {"temperature_c": None, "power_ok": None, "power_label": "—"},
+        "radio40": radio40.enabled(),
         "active_service_name": active["name"] if active else "Aucune",
         "updated_since": "chargement…",
     }
@@ -1683,6 +1685,23 @@ def api_eq_set():
     return jsonify(response)
 
 
+@app.route("/api/radio40", methods=["POST"])
+def api_radio40():
+    """Allume ou eteint le mode « Radio années 40 »."""
+    payload = request.get_json(silent=True)
+    value = payload.get("enabled") if isinstance(payload, dict) else None
+    if not isinstance(value, bool):
+        return jsonify({"error": "« enabled » doit être true ou false"}), 400
+    ok, error = radio40.set_enabled(value)
+    if not ok:
+        return jsonify({"error": error}), 502
+    _touch_state()
+    response = _public_state()
+    if error:
+        response["warning"] = error
+    return jsonify(response)
+
+
 @app.route("/api/source", methods=["POST"])
 def api_source():
     """Selectionne LA source active. Choisir une source demarre son service et
@@ -1842,6 +1861,9 @@ if _GO_LIBRESPOT is not None:
         read_local_volume=_read_local_volume,
         on_change=_touch_state,
     )
+
+
+radio40.start()
 
 
 def _prewarm_state_cache():

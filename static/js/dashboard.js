@@ -232,6 +232,7 @@ function render(state) {
   playBtn.setAttribute('aria-label', state.is_playing ? 'Pause' : 'Lecture');
   playBtn.setAttribute('title', state.is_playing ? 'Pause' : 'Lecture');
   document.getElementById('muteBtn').textContent = state.muted ? 'Activer le son' : 'Muet';
+  document.getElementById('radio40Btn')?.setAttribute('aria-pressed', String(Boolean(state.radio40)));
 
   updateCover(state);
 
@@ -397,6 +398,18 @@ document.getElementById('muteBtn').addEventListener('click', async () => {
   const mute = currentText === 'Muet';
   const state = await callApi('/api/volume', { mute });
   render(state);
+});
+
+// ── Mode « Radio années 40 » ──
+document.getElementById('radio40Btn')?.addEventListener('click', async (event) => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    const state = await callApi('/api/radio40', { enabled: button.getAttribute('aria-pressed') !== 'true' });
+    if (state) render(state);
+  } finally {
+    button.disabled = false;
+  }
 });
 
 // ── Sélection de la source ──

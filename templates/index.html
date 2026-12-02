@@ -191,6 +191,10 @@
           <button class="btn icon-btn" id="volUp" aria-label="Monter le volume"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 5h3v5.5H19v3h-5.5V19h-3v-5.5H5v-3h5.5z"/></svg></button>
           <button class="btn" id="muteBtn">{{ 'Activer le son' if state.muted else 'Muet' }}</button>
         </div>
+        <button type="button" class="btn radio40-btn" id="radio40Btn" aria-pressed="{{ 'true' if state.radio40 else 'false' }}"
+                title="Son d'un poste à lampes : mono, bande étroite, saturation, souffle et parasites">
+          <span class="radio40-lamp" aria-hidden="true"></span>Radio années 40
+        </button>
       </article>
 
       <article class="panel status-panel">

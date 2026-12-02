@@ -16,6 +16,7 @@ import json
 import os
 import threading
 
+from app import radio40
 from app.config import (
     CAMILLADSP_CONFIG_FILE,
     CAMILLADSP_WS_URL,
@@ -255,6 +256,9 @@ def apply_state(state):
             # la reference, on ne fait que remplacer le traitement.
             current["filters"] = filters
             current["pipeline"] = pipeline
+            radio40.strip_config(current)
+            if radio40.enabled():
+                radio40.extend_config(current)
             _command(connection, {"SetConfigJson": json.dumps(current)})
         except CamillaError as exc:
             return False, str(exc)

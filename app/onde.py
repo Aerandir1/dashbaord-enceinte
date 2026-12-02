@@ -23,11 +23,11 @@ import threading
 
 from flask import Blueprint, Response, jsonify, request, stream_with_context
 
-from app import airplay, outputs, views
+from app import airplay, outputs, radio40, views
 from app.config import ONDE_ID_FILE, ONDE_KEY
 
 VERSION = 1
-FEATURES = ["volume", "mute", "transport", "source", "metadata", "cover", "events"]
+FEATURES = ["volume", "mute", "transport", "source", "metadata", "cover", "events", "effects"]
 TRANSPORT = ("play", "pause", "toggle", "next", "previous")
 
 # Le flux temps reel relit l'etat a ce rythme tant qu'un client ecoute : c'est
@@ -189,6 +189,10 @@ def build_state():
         "sources": [
             {"id": key, "name": value.get("name", key), "active": key == source}
             for key, value in services.items()
+        ],
+        # Absent de SPEAKER_STATE : l'effet s'applique a toutes les sources.
+        "effects": [
+            {"id": radio40.EFFECT_ID, "name": radio40.EFFECT_NAME, "active": radio40.enabled()},
         ],
         "controls": {name: can_transport for name in ("play", "pause", "next", "previous")},
         "track": track,
@@ -394,6 +398,13 @@ def command():
         ok, error = views._set_active_source(source)
         if not ok:
             raise OndeError("failed", error or "Impossible de changer de source.")
+    elif cmd == "effect":
+        effect = payload.get("value")
+        if "value" not in payload or effect not in (None, radio40.EFFECT_ID):
+            raise OndeError("bad_request", f"Effet inconnu : {effect}.")
+        ok, error = radio40.set_enabled(effect is not None)
+        if not ok:
+            raise OndeError("failed", error or "Impossible de changer d'effet.")
     else:
         raise OndeError("unknown_command", f"Commande inconnue : {cmd}.")
 
