@@ -46,6 +46,21 @@
             Les services redémarrent brièvement.
           </p>
         </div>
+        {% if spotify_gain_enabled %}
+        <div class="setting-block">
+          <span class="field-label" id="gainLabel">Gain Spotify</span>
+          <div class="setting-row gain-row" role="group" aria-labelledby="gainLabel">
+            <button type="button" class="btn" id="gainDown" aria-label="Baisser de 1 dB" disabled>−</button>
+            <output id="gainValue" class="gain-value" aria-live="polite">—</output>
+            <button type="button" class="btn" id="gainUp" aria-label="Monter de 1 dB" disabled>+</button>
+            <button type="button" class="btn primary" id="gainSave" disabled>Appliquer</button>
+          </div>
+          <p class="setting-hint" id="gainHint" role="status">
+            Plus proche de 0 = plus fort. Monte de 2 dB à la fois : trop haut,
+            l'ampli sature. Appliquer coupe Spotify quelques secondes.
+          </p>
+        </div>
+        {% endif %}
       </article>
 
       <article class="panel settings-display">

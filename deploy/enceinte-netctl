@@ -14,6 +14,7 @@ set -euo pipefail
 
 ENV_FILE="${ENCEINTE_ENV_FILE:-/etc/default/enceinte}"
 SHAIRPORT_CONF="${ENCEINTE_SHAIRPORT_CONF:-/etc/shairport-sync.conf}"
+ASOUND_CONF="${ENCEINTE_ASOUND_CONF:-/etc/asound.conf}"
 WIFI_IFACE="${ENCEINTE_WIFI_IFACE:-wlan0}"
 HOTSPOT_MARKER="/run/enceinte/hotspot-active"
 
@@ -77,6 +78,53 @@ PY
     systemctl try-restart librespot shairport-sync 2>/dev/null || true
     systemctl restart avahi-daemon 2>/dev/null || true
     echo "name=${name} hostname=${host:-unchanged}"
+    ;;
+
+  set-spotify-gain)
+    # Marge fixe de go-librespot (dB). Bornee ici : l'argument vient du web.
+    python3 - "$ENV_FILE" "$ASOUND_CONF" "${1:-}" <<'PY'
+import os, re, sys
+
+env_file, asound, raw = sys.argv[1:4]
+if not re.fullmatch(r"-?[0-9]{1,2}(\.[0-9])?", raw, re.ASCII) or not -60 <= float(raw) <= 0:
+    sys.exit("gain invalide (entre -60 et 0 dB)")
+db = float(raw) + 0.0
+text = f"{db:g}"
+
+def write(path, content):
+    # Ecriture atomique : une coupure de courant ne doit pas laisser un
+    # asound.conf tronque (plus aucun son).
+    tmp = path + ".tmp"
+    st = os.stat(path)
+    with open(tmp, "w", encoding="utf-8") as handle:
+        os.fchmod(handle.fileno(), st.st_mode & 0o7777)
+        os.fchown(handle.fileno(), st.st_uid, st.st_gid)
+        handle.write(content)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(tmp, path)
+
+conf = open(asound, encoding="utf-8").read()
+head, sep, tail = conf.partition("pcm.golibrespot_gain {")
+tail, n = re.subn(r"(?m)^(\s*ttable\.([01])\.\2\s+)\S+", rf"\g<1>{10 ** (db / 20):.6f}", tail, count=2)
+if not sep or n != 2:
+    sys.exit("reglage absent de asound.conf : relancez deploy/install.sh")
+
+# Garde dans le fichier d'environnement pour survivre a install.sh.
+env = open(env_file, encoding="utf-8").read()
+line = f"GO_LIBRESPOT_GAIN_DB={text}"
+env, n = re.subn(r"(?m)^[ \t]*GO_LIBRESPOT_GAIN_DB=.*$", line, env)
+if not n:
+    env = env.rstrip("\n") + "\n" + line + "\n"
+
+write(asound, head + sep + tail)
+write(env_file, env)
+PY
+    # asound.conf n'est relu qu'a l'ouverture du peripherique. reset-failed :
+    # remet a zero StartLimitBurst, plusieurs reglages de suite sont normaux.
+    systemctl reset-failed librespot 2>/dev/null || true
+    systemctl try-restart librespot || die "gain enregistre, mais le redemarrage de Spotify a echoue"
+    echo ok
     ;;
 
   wifi-scan)

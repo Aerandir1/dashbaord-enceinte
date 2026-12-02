@@ -1751,7 +1751,37 @@ def setup_page():
 @app.route("/reglages")
 def settings_page():
     """Page Réglages : nom de l'enceinte, Wi-Fi et affichage."""
-    return render_template("settings.html", state=_shell_state())
+    return render_template("settings.html", state=_shell_state(),
+                           spotify_gain_enabled=SPOTIFY_BACKEND == "go-librespot")
+
+
+# ── Gain Spotify (go-librespot) ──────────────────────────────────────────────
+
+@app.route("/api/spotify/gain", methods=["GET", "POST"])
+def api_spotify_gain():
+    if SPOTIFY_BACKEND != "go-librespot":
+        return jsonify({"error": "Ce réglage n'existe qu'avec go-librespot."}), 400
+
+    if request.method == "POST":
+        payload = request.get_json(silent=True)
+        gain = payload.get("gain") if isinstance(payload, dict) else None
+        if (
+            isinstance(gain, bool)
+            or not isinstance(gain, (int, float))
+            or not netctl.SPOTIFY_GAIN_MIN <= gain <= netctl.SPOTIFY_GAIN_MAX
+        ):
+            return jsonify({"error": "Le gain doit être entre −60 et 0 dB."}), 400
+        try:
+            netctl.set_spotify_gain(gain)
+        except netctl.NetctlError as exc:
+            return jsonify({"error": f"Réglage impossible : {exc}"}), 502
+
+    gain = netctl.spotify_gain()
+    if gain is None:
+        return jsonify({"error": "Gain introuvable : relancez deploy/install.sh."}), 502
+    return jsonify({
+        "gain": gain, "min": netctl.SPOTIFY_GAIN_MIN, "max": netctl.SPOTIFY_GAIN_MAX,
+    })
 
 
 # ── Nom de l'enceinte ────────────────────────────────────────────────────────

@@ -53,6 +53,8 @@ LIBRESPOT_METADATA_FILE = os.getenv(
 #                 LIBRESPOT_SERVICE dans les deux cas.
 SPOTIFY_BACKEND = os.getenv("SPOTIFY_BACKEND", "librespot").strip().lower()
 GO_LIBRESPOT_PORT = int(os.getenv("GO_LIBRESPOT_PORT", "3678"))
+# Configuration ALSA ou vit la marge fixe de go-librespot (pcm.golibrespot_gain).
+ASOUND_CONF_FILE = os.getenv("ASOUND_CONF_FILE", "/etc/asound.conf")
 
 # Gestionnaire de services utilisé pour piloter librespot / shairport-sync.
 # "systemd" (Raspberry Pi natif) ou "supervisor" (conteneur Docker).

@@ -9,9 +9,12 @@ Aucun argument n'est passe a un shell : subprocess recoit une LISTE, donc un
 SSID ou un mot de passe biscornu ne peut pas s'echapper en commande.
 """
 
+import math
+import re
 import subprocess
 
 from app.config import (
+    ASOUND_CONF_FILE,
     NETCTL_BIN,
     NETCTL_USE_SUDO,
     HOTSPOT_SSID,
@@ -72,6 +75,30 @@ def set_name(name):
     Redemarre librespot et shairport-sync : une breve coupure est normale.
     """
     return _run(["set-name", name], timeout=45)
+
+
+# ── Gain Spotify (go-librespot) ──────────────────────────────────────────────
+
+SPOTIFY_GAIN_MIN, SPOTIFY_GAIN_MAX = -60.0, 0.0
+
+
+def spotify_gain():
+    """Marge fixe en dB lue dans asound.conf (la valeur reellement en place).
+
+    None si asound.conf ne contient pas ce reglage.
+    """
+    try:
+        with open(ASOUND_CONF_FILE, encoding="utf-8") as handle:
+            _, _, block = handle.read().partition("pcm.golibrespot_gain {")
+        match = re.search(r"^\s*ttable\.0\.0\s+(\S+)", block, re.MULTILINE)
+        return round(20 * math.log10(float(match.group(1))), 1) + 0.0 if match else None
+    except (OSError, ValueError):
+        return None
+
+
+def set_spotify_gain(db):
+    """Enregistre le gain et relance Spotify s'il tourne (breve coupure)."""
+    return _run(["set-spotify-gain", f"{db:.1f}"], timeout=45)
 
 
 # ── Wi-Fi ─────────────────────────────────────────────────────────────────

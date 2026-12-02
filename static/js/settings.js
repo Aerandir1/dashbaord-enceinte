@@ -43,6 +43,71 @@ const ICON_LOCK = '<svg class="ico ico-lock" viewBox="0 0 24 24" aria-hidden="tr
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
 })();
 
+// ── Gain Spotify (go-librespot) ────────────────────────────────────────────
+(function initSpotifyGain() {
+  const value = document.getElementById('gainValue');
+  if (!value) return; // bloc absent avec librespot
+
+  const down = document.getElementById('gainDown');
+  const up = document.getElementById('gainUp');
+  const saveBtn = document.getElementById('gainSave');
+  const hint = document.getElementById('gainHint');
+  let saved = null; // gain en place sur l'enceinte
+  let gain = null; // gain affiché, pas encore appliqué
+  let min = -60;
+  let max = 0;
+  let busy = false;
+
+  function render() {
+    value.textContent = gain === null ? '—' : `${String(gain).replace('-', '−').replace('.', ',')} dB`;
+    down.disabled = busy || gain === null || gain <= min;
+    up.disabled = busy || gain === null || gain >= max;
+    saveBtn.disabled = busy || gain === null || gain === saved;
+  }
+
+  function accept(data) {
+    ({ min, max } = data);
+    saved = data.gain;
+    gain = data.gain;
+  }
+
+  function step(delta) {
+    gain = Math.round(Math.max(min, Math.min(max, gain + delta)) * 10) / 10;
+    render();
+  }
+
+  async function save() {
+    busy = true;
+    saveBtn.textContent = 'Application…';
+    render();
+    try {
+      const { ok, data } = await postJson('/api/spotify/gain', { gain });
+      if (ok) accept(data);
+      hint.textContent = ok
+        ? 'Gain appliqué. Si la musique s\'est arrêtée, relance-la dans Spotify.'
+        : data.error || 'Réglage impossible';
+    } catch (_) {
+      hint.textContent = 'Enceinte injoignable';
+    }
+    busy = false;
+    saveBtn.textContent = 'Appliquer';
+    render();
+  }
+
+  down.addEventListener('click', () => step(-1));
+  up.addEventListener('click', () => step(1));
+  saveBtn.addEventListener('click', save);
+
+  fetch('/api/spotify/gain')
+    .then(async (r) => {
+      const data = await r.json();
+      if (r.ok) accept(data);
+      else hint.textContent = data.error;
+      render();
+    })
+    .catch(() => { hint.textContent = 'Enceinte injoignable'; });
+})();
+
 // ── Wi-Fi ──────────────────────────────────────────────────────────────────
 (function initWifi() {
   const list = document.getElementById('wifiList');

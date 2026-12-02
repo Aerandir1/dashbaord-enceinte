@@ -517,3 +517,10 @@ nodes:
     depends_on: []
     goal: Donner au son le caractère d'un poste à lampes des années 40, depuis le dashboard et Domus.
     section: audio
+  - id: gain-spotify-dashboard
+    title: Régler le gain Spotify depuis le dashboard
+    status: done
+    depends_on: [go-librespot-volume-jumeau]
+    goal: Régler la marge fixe de go-librespot depuis la page Réglages, sans passer par SSH.
+    description: Testé hors du Pi (helper et API). À confirmer sur l'enceinte.
+    section: audio

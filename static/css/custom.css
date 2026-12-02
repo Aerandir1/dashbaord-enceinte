@@ -991,6 +991,9 @@ body.is-playing .np-scope .wave-b { animation: scopeB 2.7s linear infinite; }
 .setting-head .field-label { margin: 0; }
 .setting-row { display: flex; gap: 10px; align-items: center; }
 .text-input { flex: 1 1 auto; }
+.gain-row { flex-wrap: wrap; }
+.gain-row .primary { flex: 1 1 100%; }
+.gain-value { flex: 1 1 auto; text-align: center; white-space: nowrap; }
 .setting-hint { color: var(--fg-dim); font-size: 0.82rem; margin: 9px 0 0; opacity: 0.85; }
 .setting-status { color: var(--fg-dim); font-size: 0.9rem; margin: 6px 0; }
 .setting-status::before { content: "> "; }
