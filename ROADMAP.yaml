@@ -511,3 +511,9 @@ nodes:
       - Le son de l'ordinateur sort sans coupure
       - Délai nettement plus court qu'en AirPlay
     section: sources
+  - id: mode-radio-annees-40
+    title: Mode « Radio années 40 »
+    status: done
+    depends_on: []
+    goal: Donner au son le caractère d'un poste à lampes des années 40, depuis le dashboard et Domus.
+    section: audio
